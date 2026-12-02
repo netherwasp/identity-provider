@@ -1,6 +1,6 @@
 use axum_csrf::CsrfConfig;
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
+use sqlx::{FromRow, PgPool};
 
 use crate::database::IdentityPool;
 
@@ -28,4 +28,8 @@ pub struct AuthRegistration {
     pub phone_number: String,
 }
 
-// {"username":"netherwasp","email":"macabangunjl@gmail.com","given_name":"test","family_name":"test","password":"Jl1903318!","phone_number":"+639929825080"}
+// POSTGRES SQL
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
+pub struct RegisteredUser {
+    
+}

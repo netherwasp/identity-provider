@@ -1,6 +1,8 @@
-use sqlx::{Executor, PgPool, postgres::PgPoolOptions};
-use url::Url;
 use serde_json::{Value, json};
+use sqlx::{AssertSqlSafe, PgPool, migrate::Migrator, postgres::PgPoolOptions};
+use url::Url;
+
+use crate::utilities::DatabaseConfig;
 
 #[derive(Debug, Clone)]
 pub struct IdentityDatabase {
@@ -31,16 +33,13 @@ impl IdentityDatabase {
         .await
         .unwrap()
         {
-            super_admin_pool
-                .execute(
-                    format!(
-                        "CREATE USER {username} WITH PASSWORD '{password}';
-                        ALTER USER {username} WITH CREATEDB;"
-                    )
-                    .as_str(),
-                )
-                .await
-                .map_err(|e| format!("Error: {:?}", e))?;
+            sqlx::query(AssertSqlSafe(format!(
+                "CREATE USER {username} WITH PASSWORD '{password}';
+                ALTER USER {username} WITH CREATEDB;"
+            )))
+            .execute(&super_admin_pool)
+            .await
+            .map_err(|e| format!("Error: {:?}", e))?;
         };
 
         if !sqlx::query_scalar::<_, bool>(
@@ -51,10 +50,12 @@ impl IdentityDatabase {
         .await
         .unwrap()
         {
-            super_admin_pool
-                .execute(format!("CREATE DATABASE {} OWNER {};", db_name, username).as_str())
-                .await
-                .map_err(|e| format!("Error: {:?}", e))?;
+            sqlx::query(AssertSqlSafe(format!(
+                "CREATE DATABASE {db_name} OWNER {username};"
+            )))
+            .execute(&super_admin_pool)
+            .await
+            .map_err(|e| format!("Error: {:?}", e))?;
         }
 
         let _ = super_admin_pool.close();
@@ -70,6 +71,17 @@ impl IdentityDatabase {
             .connect(self.idp_admin_url.clone().unwrap_or_default().as_str())
             .await
             .map_err(|e| format!("Error: {:?}", e))?;
+
+        let config = DatabaseConfig::load("./config/database_configuration.json")?;
+
+        let migrator = Migrator::new(std::path::Path::new(config.migrations_dir.as_path()))
+            .await
+            .map_err(|e| format!("Failed to load config: {e:?}"))?;
+        let _ = migrator
+            .run(&pool)
+            .await
+            .map_err(|e| format!("Migration Error: {e:?}"));
+
         Ok(IdentityPool { pool: pool })
     }
 }

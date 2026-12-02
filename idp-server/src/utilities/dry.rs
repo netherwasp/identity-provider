@@ -1,3 +1,6 @@
+use serde::Deserialize;
+use std::path::PathBuf;
+
 use axum::{
     body::Body,
     http::{HeaderValue, Response, header::SET_COOKIE},
@@ -35,4 +38,21 @@ pub fn parse_cookie(cookie: &str, key: &str) -> Option<String> {
             _ => None,
         }
     })
+}
+
+// CONFIG LOADER
+#[derive(Debug, Clone, Deserialize)]
+pub struct DatabaseConfig {
+    pub host: String,
+    pub port: u16,
+    pub database: String,
+    pub migrations_dir: PathBuf,
+}
+
+impl DatabaseConfig {
+    pub fn load(path: &str) -> Result<Self, String> {
+        let raw = std::fs::read_to_string(path)
+            .map_err(|e| format!("Config read error ({path}): {e}"))?;
+        serde_json::from_str(&raw).map_err(|e| format!("Config parse error: {e}"))
+    }
 }
