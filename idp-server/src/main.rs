@@ -19,7 +19,7 @@ use std::env;
 mod database;
 
 mod server;
-use server::handlers::{auth_login_handler, csrf_handler};
+use server::handlers::{csrf_handler, login_handler};
 
 mod structs;
 use structs::ServerState;
@@ -88,7 +88,7 @@ async fn main() {
     tracing::info!("state {:?}", state);
     let app = Router::new()
         .nest_service("/auth", auth_service)
-        .route("/auth/login", post(auth_login_handler))
+        .route("/auth/login", post(login_handler))
         .route("/csrf", get(csrf_handler))
         .with_state(state.clone())
         .layer(CsrfLayer::new(state.csrf_config.clone()))
@@ -101,7 +101,7 @@ async fn main() {
 
     let listener = TcpListener::bind(addr).await.unwrap();
 
-    KeyWorker::new(
+    let _ = KeyWorker::new(
         "src/key_manager/keys",
         vec!["RS256", "ES256", "HS256", "RSA-OAEP-256", "A128KW"],
     )
