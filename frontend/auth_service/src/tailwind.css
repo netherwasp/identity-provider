@@ -1,5 +1,5 @@
 @import 'tailwindcss';
-@import 'tailwindcss-primeui';
+@import '@openng/optimus-ui-tailwindcss';
 @custom-variant dark (&:where(.app-dark, .app-dark *));
 
 /* @theme {

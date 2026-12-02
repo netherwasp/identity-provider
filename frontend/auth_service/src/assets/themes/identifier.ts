@@ -1,5 +1,5 @@
-import { definePreset } from '@primeuix/themes';
-import Material from '@primeuix/themes/material';
+import { definePreset } from '@openng/optimus-ui-themes';
+import Material from '@openng/optimus-ui-themes/material';
 
 const Identifier = definePreset(Material, {
   semantic: {

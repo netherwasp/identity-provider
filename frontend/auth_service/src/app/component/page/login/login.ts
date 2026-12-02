@@ -3,11 +3,11 @@ import { Component, signal } from '@angular/core';
 import { FormGroup, FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { MessageModule } from 'primeng/message';
-import { IconFieldModule } from 'primeng/iconfield';
-import { InputTextModule } from 'primeng/inputtext';
-import { InputIconModule } from 'primeng/inputicon';
-import { ButtonModule } from 'primeng/button';
+import { MessageModule } from '@openng/optimus-ui/message';
+import { IconFieldModule } from '@openng/optimus-ui/iconfield';
+import { InputTextModule } from '@openng/optimus-ui/inputtext';
+import { InputIconModule } from '@openng/optimus-ui/inputicon';
+import { ButtonModule } from '@openng/optimus-ui/button';
 import { MatrixRain } from '../../animation/matrix-rain/matrix-rain';
 
 @Component({
