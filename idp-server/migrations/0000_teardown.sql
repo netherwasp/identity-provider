@@ -1,6 +1,0 @@
-BEGIN;
-DROP TABLE IF EXISTS sessions;
-DROP TABLE IF EXISTS auth_users;
-DROP TABLE IF EXISTS user_profile;
-DROP FUNCTION IF EXISTS set_updated_at();
-COMMIT;

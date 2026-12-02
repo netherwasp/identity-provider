@@ -35,16 +35,16 @@ DB_NAME=idp_db
 USER=idp_admin
 PASSWORD=poiuytre@73!
 
-.PHONY: createdb dropdb dropuser createuser psql
+.PHONY: createdb dropdb dropuser createuser psql teardown setup reset
 
-createdb: 
+createdb:
 	psql -U postgres -c "CREATE DATABASE $(DB_NAME) OWNER $(USER);"
 
 dropdb:
-	psql -U postgres -c "DROP DATABASE $(DB_NAME);"
+	psql -U postgres -c "DROP DATABASE IF EXISTS $(DB_NAME) WITH (FORCE);"
 
 dropuser:
-	psql -U postgres -c "DROP USER $(USER);"
+	psql -U postgres -c "DROP USER IF EXISTS $(USER);"
 
 createuser:
 	psql -U postgres -c "CREATE USER $(USER) WITH PASSWORD '$(PASSWORD)';"
@@ -52,3 +52,14 @@ createuser:
 
 psql:
 	psql -d $(DB_NAME) -U $(USER)
+
+# drop the database first, then the role that owns it
+teardown: dropdb dropuser
+
+# create the role first, then the database it will own
+setup: createuser createdb
+
+reset: teardown setup
+
+# make teardown DB_NAME=idp_db USER=idp_admin
+# make reset DB_NAME=idp_db USER=idp_admin PASSWORD=secret
