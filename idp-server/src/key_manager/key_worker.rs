@@ -91,6 +91,7 @@ impl KeyWorker {
         }
 
         let _ = self.create_jwks();
+        let _ = self.generate_secret();
         Ok(())
     }
 
@@ -177,4 +178,21 @@ impl KeyWorker {
 
         Ok(())
     }
+
+    fn generate_secret(&self) -> Result<(), Box<dyn error::Error>> {
+        tracing::info!("Generating Secret");
+        let secret_key_path = format!("{}/private/pepper.key", self.base_dir);
+        let ec_key = EcKey::generate(&EcGroup::from_curve_name(Nid::X9_62_PRIME256V1)?.as_ref())?;
+        let pkey = PKey::from_ec_key(ec_key)?;
+        fs::write(secret_key_path.as_str(), pkey.private_key_to_pem_pkcs8()?)?;
+        Ok(())
+    }
+}
+
+pub fn load_secret(base_dir: &Path) -> Result<Vec<u8>, Box<dyn error::Error>> {
+    let secret_key_path = base_dir.join("private").join("pepper.key");
+    let secret = PKey::private_key_from_pem(&std::fs::read(secret_key_path)?)?
+        .private_key_to_der()
+        .map_err(|e| format!("Failed to load secret {e:?}"))?;
+    Ok(secret)
 }
