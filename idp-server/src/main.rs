@@ -1,10 +1,12 @@
 use axum::{
     Router,
-    http::{HeaderValue, Method, header},
+    http::{Method, header},
     routing::{get, post},
 };
 use axum_csrf::{CsrfConfig, CsrfLayer};
-use idp_server::key_manager::KeyWorker;
+use base64::{Engine as _, engine::general_purpose::STANDARD_NO_PAD};
+use idp_server::{key_manager::KeyWorker, utilities::Salter};
+use sha3::{Digest, Sha3_256};
 use time::Duration;
 use tokio::net::TcpListener;
 use tower::ServiceBuilder;
@@ -24,6 +26,8 @@ use server::handlers::{csrf_handler, login_handler};
 mod structs;
 use structs::ServerState;
 
+mod key_manager;
+mod utilities;
 use crate::database::IdentityDatabase;
 
 #[tokio::main]
@@ -101,12 +105,20 @@ async fn main() {
 
     let listener = TcpListener::bind(addr).await.unwrap();
 
+    let key_path = Box::leak(
+        env::var("KEY_PATH")
+            .expect("Missing KEY_PATH")
+            .into_boxed_str(),
+    );
     let _ = KeyWorker::new(
-        "src/key_manager/keys",
+        key_path,
         vec!["RS256", "ES256", "HS256", "RSA-OAEP-256", "A128KW"],
     )
     .generate();
 
+    // testing password Salter
+    let salter = Salter::new().unwrap();
+    salter.test();
     axum::serve(listener, app).await.unwrap();
 }
 
