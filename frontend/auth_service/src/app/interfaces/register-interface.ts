@@ -15,8 +15,8 @@ export interface RegisterUser {
   birthdate: string;
   zoneinfo: string;
   locale: string;
-  phone_number: string;
-  phone_number_verified: boolean;
+  contact: string;
+  contact_verified: boolean;
   // address	JSON object	;
   updated_at: number;
 }

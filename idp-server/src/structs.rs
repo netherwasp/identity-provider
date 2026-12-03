@@ -25,11 +25,9 @@ pub struct AuthRegistration {
     pub email: String,
     pub given_name: String,
     pub family_name: String,
-    pub phone_number: String,
+    pub contact: String,
 }
 
 // POSTGRES SQL
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
-pub struct RegisteredUser {
-    
-}
+pub struct RegisteredUser {}

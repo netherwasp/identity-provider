@@ -1,4 +1,4 @@
-use base64::{engine::general_purpose, Engine as _};
+use base64::{Engine as _, engine::general_purpose};
 use serde::{Deserialize, Serialize};
 use sha3::{Digest, Sha3_256};
 
@@ -33,7 +33,7 @@ pub struct AuthRegister {
     pub email: String,
     pub given_name: String,
     pub family_name: String,
-    pub phone_number: String,
+    pub contact: String,
     pub username: String,
     pub password: String,
 }

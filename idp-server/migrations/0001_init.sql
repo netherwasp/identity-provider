@@ -24,7 +24,7 @@ CREATE TABLE user_profile (
     email_verified       BOOLEAN NOT NULL DEFAULT FALSE,
     given_name           TEXT NOT NULL,
     family_name          TEXT NOT NULL,
-    phone_number         TEXT
+    contact         TEXT
 );
 CREATE UNIQUE INDEX users_email_lower_idx ON user_profile (lower(email));
 -- =====================================================
