@@ -41,7 +41,6 @@
 
   label {
     display: block;
-    font-size: 0.8rem;
     font-weight: 600;
     margin-bottom: 0.6rem;
     margin-left: 0.25rem;
@@ -56,7 +55,6 @@
     box-sizing: border-box;
     background: var(--i-surface-100);
     border: 1px solid var(--i-surface-300);
-    font-size: 1rem;
     font-family: var(--i-font-family);
     color: var(--i-text-color);
     transition: all 0.2s;
@@ -109,7 +107,7 @@
   background: var(--i-surface-card);
   border: 1px solid var(--i-primary-color);
   border-radius: 0;
-  padding: 1.4rem;
+  padding: 1rem;
   width: 100%;
   height: 540px;
   max-width: 520px;
@@ -133,10 +131,10 @@
   }
 
   .login-content {
-    width: 100%;
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+    padding: 12px;
 
     form {
       display: flex;
@@ -146,6 +144,7 @@
   }
 
   .login-form-err {
+    height: 41px;
     margin-top: 0.35rem;
   }
 
@@ -160,14 +159,12 @@
     font-size: 1.75rem;
     letter-spacing: 0.2em;
     text-transform: uppercase;
-    text-shadow: 0 0 10px var(--i-primary-200);
     margin-bottom: 0.5rem;
   }
 
   p {
     color: var(--i-text-muted-color);
     margin-bottom: 2.5rem;
-    font-size: 0.95rem;
   }
 
   a {

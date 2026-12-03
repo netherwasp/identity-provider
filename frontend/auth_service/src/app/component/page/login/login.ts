@@ -1,4 +1,4 @@
-import { authentication_request } from '../../../../assets/wasm_package/api_wasm';
+import { login_request } from '../../../../assets/wasm_package/api_wasm';
 import { Component, signal } from '@angular/core';
 import { FormGroup, FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
@@ -9,6 +9,7 @@ import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { InputIconModule } from '@openng/optimus-ui/inputicon';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { MatrixRain } from '../../animation/matrix-rain/matrix-rain';
+import { PasswordModule } from '@openng/optimus-ui/password';
 
 @Component({
   selector: 'app-login',
@@ -18,6 +19,7 @@ import { MatrixRain } from '../../animation/matrix-rain/matrix-rain';
     ButtonModule,
     IconFieldModule,
     InputIconModule,
+    PasswordModule,
     InputTextModule,
     MessageModule,
     MatrixRain,
@@ -27,36 +29,32 @@ import { MatrixRain } from '../../animation/matrix-rain/matrix-rain';
 })
 export class Login {
   loginForm: FormGroup;
-  password_type = signal<string>('password');
+  invalid_credentials = signal<boolean>(false);
 
   constructor(
     private router: Router,
     private fb: FormBuilder,
   ) {
     this.loginForm = this.fb.group({
-      username: ['', [Validators.required]],
+      username: ['', [Validators.required, Validators.maxLength(64)]],
       password: ['', [Validators.required]],
     });
   }
 
   async onLogin() {
+    if (this.loginForm.invalid) {
+      this.loginForm.markAllAsTouched();
+      return;
+    }
+    
     if (this.loginForm.valid) {
-      const { username, password } = this.loginForm.value;
+      const { username, password } = this.loginForm.getRawValue();
       console.log('User Logging In', username);
-
-      await authentication_request(JSON.stringify({ username: username, password: password }));
+      await login_request(JSON.stringify({ username: username.trim(), password }));
     }
   }
 
   async onSignUp() {
     this.router.navigate(['/register']);
-  }
-
-  change_type() {
-    if (this.password_type() === 'text') {
-      this.password_type.set('password');
-    } else {
-      this.password_type.set('text');
-    }
   }
 }

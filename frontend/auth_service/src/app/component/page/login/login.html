@@ -33,12 +33,9 @@
             <p-inputicon>
               <i class="pi pi-lock"></i>
             </p-inputicon>
-            <input pInputText [type]="password_type()" formControlName="password" placeholder="Enter password"
-              required />
-            <p-inputicon (click)="change_type()">
-              <i class="pi" [class.pi-eye]="password_type() === 'password'"
-                [class.pi-eye-slash]="password_type() === 'text'"></i>
-            </p-inputicon>
+            <p-password placeholder="Enter Password" id="password" formControlName="password" type="password" [toggleMask]="true" [feedback]="false"
+              [invalid]="invalid_credentials() || (loginForm.controls['password'].invalid && loginForm.controls['password'].touched)"
+              fluid />
           </p-iconfield>
           <div class="login-form-err">
             @if (loginForm.get('password')?.invalid && loginForm.get('password')?.touched) {
