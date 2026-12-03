@@ -48,7 +48,14 @@
                                 <label for="email">Email</label>
                             </p-iftalabel>
                         </p-input-group>
-                        <div class="register-form-err"></div>
+                        <div class="register-form-err">
+                            @if (registerForm.get('email')?.touched && registerForm.get('email')?.invalid) {
+                            <p-message severity="error" size="small">
+                                {{ registerForm.get('email')?.hasError('required') ? 'Email is required.'
+                                : 'Enter valid email address.' }}
+                            </p-message>
+                            }
+                        </div>
                     </div>
 
                     <div class="input-group">
@@ -87,7 +94,17 @@
                                 <label for="contact">Contact number</label>
                             </p-iftalabel>
                         </p-input-group>
-                        <div class="register-form-err"></div>
+                        <div class="register-form-err">
+                            @if (registerForm.get('country_code')?.touched && registerForm.get('country_code')?.invalid)
+                            {
+                            <p-message severity="error" size="small">Select a country code.</p-message>
+                            } @else if (registerForm.get('contact')?.touched && registerForm.get('contact')?.invalid) {
+                            <p-message severity="error" size="small">
+                                {{ registerForm.get('contact')?.hasError('required') ? 'Contact number is required.' :
+                                'Enter 6 to 15 digits.' }}
+                            </p-message>
+                            }
+                        </div>
                     </div>
                 </div>
 
@@ -104,7 +121,14 @@
                                 <label for="username">Username</label>
                             </p-iftalabel>
                         </p-input-group>
-                        <div class="register-form-err"></div>
+                        <div class="register-form-err">
+                            @if (registerForm.get('username')?.touched && registerForm.get('username')?.invalid) {
+                            <p-message severity="error" size="small">
+                                {{ registerForm.get('username')?.hasError('required') ? 'Username is required.'
+                                : 'At least 6 characters.' }}
+                            </p-message>
+                            }
+                        </div>
                     </div>
 
                     <div class="input-group">
@@ -120,7 +144,19 @@
                                 <label for="password">Password</label>
                             </p-iftalabel>
                         </p-input-group>
-                        <div class="register-form-err"></div>
+                        <div class="register-form-err">
+                            @if (registerForm.get('password')?.touched && registerForm.get('password')?.invalid) {
+                            <p-message severity="error" size="small">
+                                @if (registerForm.get('password')?.hasError('required')) {
+                                Password is required.
+                                } @else if (registerForm.get('password')?.hasError('minlength')) {
+                                At least 8 characters.
+                                } @else if (registerForm.get('password')?.hasError('passwordStrength')) {
+                                Password is too weak. Mix at least two of: upper case, lower case, numbers.
+                                }
+                            </p-message>
+                            }
+                        </div>
                     </div>
 
                     <div class="input-group">
@@ -132,9 +168,12 @@
                             </p-iftalabel>
                         </p-input-group>
                         <div class="register-form-err">
-                            @if (registerForm.errors?.['passwordMismatch'] &&
-                            registerForm.get('confirm_password')?.touched) {
-                            <p-message severity="error" size="small">Passwords do not match.</p-message>
+                            @if (registerForm.get('confirm_password')?.touched &&
+                            registerForm.get('confirm_password')?.invalid) {
+                            <p-message severity="error" size="small">
+                                {{ registerForm.get('confirm_password')?.hasError('required') ?
+                                'Please confirm your password.' : 'Passwords do not match.' }}
+                            </p-message>
                             }
                         </div>
                     </div>
