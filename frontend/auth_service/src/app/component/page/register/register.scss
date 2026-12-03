@@ -20,14 +20,12 @@
         font-size: 1.75rem;
         letter-spacing: 0.2em;
         text-transform: uppercase;
-        text-shadow: 0 0 10px var(--i-primary-200);
         margin-bottom: 0.5rem;
     }
 
     p {
         color: var(--i-text-muted-color);
         margin-bottom: 2.5rem;
-        font-size: 0.95rem;
     }
 
     a {
@@ -42,7 +40,6 @@
 
     label {
         display: block;
-        font-size: 0.8rem;
         font-weight: 600;
         margin-bottom: 0.6rem;
         color: var(--i-text-color);
@@ -57,7 +54,6 @@
         background: var(--i-surface-100);
         border: 1px solid var(--i-surface-300);
         border-radius: 0;
-        font-size: 1rem;
         color: var(--i-text-color);
         font-family: var(--i-font-family);
         transition: all 0.2s;
@@ -123,7 +119,7 @@
         z-index: 2;
     }
 
-    .main-content {
+    .register-content {
         width: 100%;
         height: 100%;
         display: grid;
@@ -134,10 +130,11 @@
         flex: 1;
         text-align: center;
         box-sizing: border-box;
-        padding: 1.2rem;
+        padding: 1rem;
+        overflow-y: auto;
 
         h2 {
-            margin: 2rem;
+            margin: 0.8rem;
             align-self: start;
         }
 
@@ -146,18 +143,34 @@
             height: 100%;
             display: flex;
             flex-direction: column;
-            justify-content: flex-start;
             gap: 0.8rem;
+            padding: 12px;
+            box-sizing: border-box;
 
-            .personals-sect {
+            .personals-sect,
+            .profile-sect {
                 margin: 0px;
                 padding: 0px;
+                min-width: 0;
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                column-gap: 0.4rem;
+                text-align: left;
 
+                > label {
+                    grid-column: 1 / -1;
+                }
+
+                .input-group.full {
+                    grid-column: 1 / -1;
+                }
+            }
+
+            .personals-sect {
                 .country-select {
                     width: 108px;
                     flex: 0 0 108px;
                     align-items: center;
-
 
                     .flag-wrapper {
                         display: inline-flex;
@@ -198,14 +211,9 @@
                 }
             }
 
-            .profile-sect {
-                margin: 0px;
-                padding: 0px;
-            }
-
             .footer-sect {
                 width: 100%;
-                height: 20%;
+                margin-top: auto;
                 display: flex;
                 flex-direction: column;
                 align-items: center;
@@ -217,7 +225,14 @@
                 }
 
                 .p-button {
-                    margin: 0px
+                    margin: 0px;
+                }
+            }
+
+            @media (max-width: 720px) {
+                .personals-sect,
+                .profile-sect {
+                    grid-template-columns: 1fr;
                 }
             }
         }
@@ -229,6 +244,11 @@
         .input-group {
             text-align: left;
             margin-bottom: 1.25rem;
+        }
+
+        .register-form-err {
+            height: 41px;
+            margin-top: 0.35rem;
         }
     }
 }

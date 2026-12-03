@@ -3,7 +3,7 @@
         <app-matrix-rain></app-matrix-rain>
     </div>
     <div class="register-card">
-        <div class="main-content">
+        <div class="register-content">
             <h2>Cyclops Register</h2>
 
             <form [formGroup]="registerForm" (ngSubmit)="onRegister()" novalidate>
@@ -19,15 +19,23 @@
                                 <input pInputText id="given_name" type="text" formControlName="given_name" />
                                 <label for="given_name">First name</label>
                             </p-iftalabel>
+                        </p-input-group>
+                        <div class="register-form-err">
+                            @if (registerForm.errors?.['fullNameInvalid'] &&
+                            (registerForm.get('given_name')?.touched || registerForm.get('family_name')?.touched)) {
+                            <p-message severity="error" size="small">Invalid Full Name</p-message>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <p-input-group>
                             <p-iftalabel>
                                 <input pInputText id="family_name" type="text" formControlName="family_name" />
                                 <label for="family_name">Last name</label>
                             </p-iftalabel>
                         </p-input-group>
-                        @if (registerForm.errors?.['fullNameInvalid'] &&
-                        (registerForm.get('given_name')?.touched || registerForm.get('family_name')?.touched)) {
-                        <p-message severity="error" size="small">Invalid Full Name</p-message>
-                        }
+                        <div class="register-form-err"></div>
                     </div>
 
                     <div class="input-group">
@@ -40,6 +48,7 @@
                                 <label for="email">Email</label>
                             </p-iftalabel>
                         </p-input-group>
+                        <div class="register-form-err"></div>
                     </div>
 
                     <div class="input-group">
@@ -73,19 +82,19 @@
                             </p-select>
 
                             <p-iftalabel>
-                                <input pInputText id="phone_number" type="tel" inputmode="numeric"
-                                    formControlName="phone_number" autocomplete="tel-national"
-                                    (input)="onPhoneInput($event)" />
-                                <label for="phone_number">Contact number</label>
+                                <input pInputText id="contact" type="tel" inputmode="numeric" formControlName="contact"
+                                    autocomplete="tel-national" (input)="onPhoneInput($event)" />
+                                <label for="contact">Contact number</label>
                             </p-iftalabel>
                         </p-input-group>
+                        <div class="register-form-err"></div>
                     </div>
                 </div>
 
                 <div class="profile-sect">
                     <label>Profile</label>
 
-                    <div class="input-group">
+                    <div class="input-group full">
                         <p-input-group>
                             <p-inputgroup-addon>
                                 <i class="pi pi-user"></i>
@@ -95,6 +104,7 @@
                                 <label for="username">Username</label>
                             </p-iftalabel>
                         </p-input-group>
+                        <div class="register-form-err"></div>
                     </div>
 
                     <div class="input-group">
@@ -103,28 +113,33 @@
                                 <i class="pi pi-lock"></i>
                             </p-inputgroup-addon>
                             <p-iftalabel>
-                                <input pInputText id="password" type="password" formControlName="password" />
+                                <p-password id="password" inputId="password" formControlName="password"
+                                    [feedback]="true" [toggleMask]="true" [fluid]="true" [mediumRegex]="medium_regex"
+                                    [strongRegex]="strong_regex" promptLabel="Enter a password" weakLabel="Weak"
+                                    mediumLabel="Medium" strongLabel="Strong" />
                                 <label for="password">Password</label>
                             </p-iftalabel>
                         </p-input-group>
+                        <div class="register-form-err"></div>
                     </div>
 
                     <div class="input-group">
                         <p-input-group>
-                            <p-inputgroup-addon>
-                                <i class="pi pi-user"></i>
-                            </p-inputgroup-addon>
                             <p-iftalabel>
-                                <input pInputText id="confirmPassword" type="password"
-                                    formControlName="confirmPassword" />
-                                <label for="password">Confirm password</label>
+                                <input pInputText id="confirm_password" type="password"
+                                    formControlName="confirm_password" />
+                                <label for="confirm_password">Confirm password</label>
                             </p-iftalabel>
                         </p-input-group>
+                        <div class="register-form-err">
+                            @if (registerForm.errors?.['passwordMismatch'] &&
+                            registerForm.get('confirm_password')?.touched) {
+                            <p-message severity="error" size="small">Passwords do not match.</p-message>
+                            }
+                        </div>
                     </div>
-                    @if (registerForm.errors?.['passwordMismatch'] && registerForm.get('confirmPassword')?.touched) {
-                    <p-message severity="error" size="small">Passwords do not match.</p-message>
-                    }
                 </div>
+
                 <div class="footer-sect">
                     <p>Already a member? <a (click)="onLogIn()">Login Now</a></p>
                     <p-button class="form-submit" type="submit" label="Register"

@@ -15,20 +15,18 @@ import { Router } from '@angular/router';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { InputGroupModule } from '@openng/optimus-ui/inputgroup';
 import { InputGroupAddonModule } from '@openng/optimus-ui/inputgroupaddon';
+import { PasswordModule } from '@openng/optimus-ui/password';
 import { IftaLabelModule } from '@openng/optimus-ui/iftalabel';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { SelectModule } from '@openng/optimus-ui/select';
 import { MessageModule } from '@openng/optimus-ui/message';
 import { MatrixRain } from '../../animation/matrix-rain/matrix-rain';
 import { COUNTRIES, Country } from '../../../interfaces/register-interface';
-
-export const confirmPasswordValidator: ValidatorFn = (
-  group: AbstractControl,
-): ValidationErrors | null => {
-  return group.get('password')?.value === group.get('confirmPassword')?.value
-    ? null
-    : { passwordMismatch: true };
-};
+import {
+  PASSWORD_MEDIUM_REGEX,
+  PASSWORD_STRONG_REGEX,
+  PasswordValidators,
+} from '../../../utilties/validators';
 
 export const fullNameValidator: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
   return !group.get('given_name')?.invalid &&
@@ -48,6 +46,7 @@ export const fullNameValidator: ValidatorFn = (group: AbstractControl): Validati
     ButtonModule,
     MatrixRain,
     MessageModule,
+    PasswordModule,
     IftaLabelModule,
     InputTextModule,
     InputGroupModule,
@@ -61,6 +60,8 @@ export const fullNameValidator: ValidatorFn = (group: AbstractControl): Validati
 export class Register {
   registerForm: FormGroup;
   countries: Country[] = COUNTRIES;
+  strong_regex = PASSWORD_STRONG_REGEX;
+  medium_regex = PASSWORD_MEDIUM_REGEX;
 
   async onLogIn() {
     this.router.navigate(['/']);
@@ -70,19 +71,16 @@ export class Register {
     private router: Router,
     private fb: FormBuilder,
   ) {
-    this.registerForm = this.fb.group(
-      {
-        username: ['', [Validators.required, Validators.minLength(6)]],
-        email: ['', [Validators.required, Validators.email]],
-        given_name: ['', [Validators.required, Validators.pattern(/^[a-zA-Z\s]+$/)]],
-        family_name: ['', [Validators.required, Validators.pattern(/^[a-zA-Z\s]+$/)]],
-        country_code: [null as Country | null, Validators.required],
-        phone_number: ['', [Validators.required, Validators.pattern(/^[0-9]{6,15}$/)]],
-        password: ['', [Validators.required, Validators.minLength(6)]],
-        confirmPassword: ['', Validators.required],
-      },
-      { validators: [confirmPasswordValidator, fullNameValidator] },
-    );
+    this.registerForm = this.fb.group({
+      username: ['', [Validators.required, Validators.minLength(6)]],
+      email: ['', [Validators.required, Validators.email]],
+      given_name: ['', [Validators.required, Validators.pattern(/^[a-zA-Z\s]+$/)]],
+      family_name: ['', [Validators.required, Validators.pattern(/^[a-zA-Z\s]+$/)]],
+      country_code: [null as Country | null, Validators.required],
+      contact: ['', [Validators.required, Validators.pattern(/^[0-9]{6,15}$/)]],
+      password: ['', [Validators.required, Validators.minLength(8), PasswordValidators.strength()]],
+      confirm_password: ['', [Validators.required, PasswordValidators.match('password')]],
+    });
   }
 
   onPhoneInput(event: Event) {
@@ -91,7 +89,7 @@ export class Register {
 
     if (input.value !== digitsOnly) {
       input.value = digitsOnly;
-      this.registerForm.get('phone_number')?.setValue(digitsOnly, { emitEvent: false });
+      this.registerForm.get('contact')?.setValue(digitsOnly, { emitEvent: false });
     }
   }
 
@@ -100,14 +98,13 @@ export class Register {
       this.registerForm.markAllAsTouched();
       return;
     }
-    const { confirmPassword, password, country_code, phone_number, ...rest } =
-      this.registerForm.value;
+    const { confirm_password, password, country_code, contact, ...rest } = this.registerForm.value;
 
-    const national = String(phone_number).replace(/\s+/g, '').replace(/^0+/, '');
+    const national = String(contact).replace(/\s+/g, '').replace(/^0+/, '');
     const payload = {
       ...rest,
       password,
-      phone_number: `${country_code.dial_code}${national}`, // standard OIDC claim name
+      contact: `${country_code.dial_code}${national}`, // standard OIDC claim name
     };
 
     console.log('Registration payload', JSON.stringify(payload));
