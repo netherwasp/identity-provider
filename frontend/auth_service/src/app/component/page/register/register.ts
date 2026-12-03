@@ -27,6 +27,7 @@ import {
   PASSWORD_STRONG_REGEX,
   PasswordValidators,
 } from '../../../utilties/validators';
+import { registration_request } from '../../../../assets/wasm_package/api_wasm';
 
 export const fullNameValidator: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
   return !group.get('given_name')?.invalid &&
@@ -107,6 +108,7 @@ export class Register {
       contact: `${country_code.dial_code}${national}`, // standard OIDC claim name
     };
 
-    console.log('Registration payload', JSON.stringify(payload));
+    // console.log('Registration payload', JSON.stringify(payload));
+    await registration_request(JSON.stringify(payload));
   }
 }
