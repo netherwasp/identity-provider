@@ -30,4 +30,18 @@ pub struct AuthRegistration {
 
 // POSTGRES SQL
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
-pub struct RegisteredUser {}
+pub struct RegisteredAuthUser {
+    pub user_id: String,
+    pub username: String,
+    pub pass_hash: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
+pub struct RegisteredUserProfile {
+    pub user_id: String,
+    pub email: String,
+    pub email_verified: bool,
+    pub given_name: String,
+    pub family_name: String,
+    pub contact: String,
+}

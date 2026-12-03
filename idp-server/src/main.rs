@@ -21,7 +21,7 @@ use std::env;
 mod database;
 
 mod server;
-use server::handlers::{csrf_handler, login_handler};
+use server::handlers::{csrf_handler, login_handler, registration_handler};
 
 mod structs;
 use structs::ServerState;
@@ -92,6 +92,7 @@ async fn main() {
     tracing::info!("state {:?}", state);
     let app = Router::new()
         .nest_service("/auth", auth_service)
+        .route("/auth/register", post(registration_handler))
         .route("/auth/login", post(login_handler))
         .route("/csrf", get(csrf_handler))
         .with_state(state.clone())
