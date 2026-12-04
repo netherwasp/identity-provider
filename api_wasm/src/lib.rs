@@ -1,3 +1,6 @@
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use serde_wasm_bindgen::Serializer;
 use wasm_bindgen::prelude::*;
 mod api_client;
 mod shared;
@@ -9,6 +12,12 @@ use crate::shared::interfaces::AuthRegister;
 
 const HOST_IDP: &str = "http://127.0.0.1:3000";
 const HOST_AUTH: &str = "http://127.0.0.1:4000";
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct WasmResponse {
+    pub status: u16,
+    pub body: Value,
+}
 
 #[wasm_bindgen]
 pub async fn ensure_csrf() -> Result<String, String> {
@@ -36,7 +45,7 @@ pub async fn login_request(json_string: &str) -> Result<JsValue, JsValue> {
 
     match serde_json::from_str::<AuthLogin>(json_string) {
         Ok(mut auth_json) => {
-            let response = api
+            let (status, body_string) = api
                 .with_cookie()
                 .with_csrf()
                 .await?
@@ -54,8 +63,14 @@ pub async fn login_request(json_string: &str) -> Result<JsValue, JsValue> {
                     ),
                 )
                 .await?;
-
-            Ok(response.into())
+            let wasm_res = WasmResponse {
+                status: status,
+                body: serde_json::from_str::<Value>(&body_string)
+                    .unwrap_or_else(|_| Value::String(body_string)),
+            };
+            Ok(wasm_res
+                .serialize(&Serializer::json_compatible())
+                .map_err(|e| JsValue::from_str(&e.to_string()))?)
         }
         _ => Err(format!("Failed to parse login payload").into()),
     }
@@ -66,7 +81,7 @@ pub async fn registration_request(json_string: &str) -> Result<JsValue, JsValue>
     let api = ApiClient::new(HOST_IDP);
     match serde_json::from_str::<AuthRegister>(json_string) {
         Ok(mut auth_json) => {
-            let response = api
+            let (status, body_string) = api
                 .with_cookie()
                 .with_csrf()
                 .await?
@@ -84,7 +99,14 @@ pub async fn registration_request(json_string: &str) -> Result<JsValue, JsValue>
                     ),
                 )
                 .await?;
-            Ok(response.into())
+            let wasm_res = WasmResponse {
+                status: status,
+                body: serde_json::from_str::<Value>(&body_string)
+                    .unwrap_or_else(|_| Value::String(body_string)),
+            };
+            Ok(wasm_res
+                .serialize(&Serializer::json_compatible())
+                .map_err(|e| JsValue::from_str(&e.to_string()))?)
         }
         _ => Err(format!("Failed to parse register payload").into()),
     }

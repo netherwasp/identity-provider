@@ -135,12 +135,12 @@ impl ApiClient {
         method: &str,
         endpoint: &str,
         body: Option<&str>,
-    ) -> Result<String, String> {
+    ) -> Result<(u16, String), String> {
         let body_value: Value = body
             .filter(|s| !s.is_empty())
             .and_then(|s| serde_json::from_str(s).ok())
             .unwrap_or(Value::Null);
-        match method.to_uppercase().as_str() {
+        let response = match method.to_uppercase().as_str() {
             "GET" => {
                 let req = self.request_builder(Method::GET, endpoint);
                 let query_params = if let Some(params) = body_value.as_object() {
@@ -153,25 +153,21 @@ impl ApiClient {
                 };
                 let req = req.query(query_params).build().map_err(|e| e.to_string())?;
 
-                req.send()
-                    .await
-                    .map_err(|e| e.to_string())?
-                    .text()
-                    .await
-                    .map_err(|e| e.to_string())
+                req.send().await.map_err(|e| e.to_string())
+
+                // Ok((response.status(), response.text().await.map_err(|e| e.to_string())?))
             }
             "POST" => {
                 let req = self.request_builder(Method::POST, endpoint);
                 let req = req.json::<Value>(&body_value).map_err(|e| e.to_string())?;
 
-                req.send()
-                    .await
-                    .map_err(|e| e.to_string())?
-                    .text()
-                    .await
-                    .map_err(|e| e.to_string())
+                req.send().await.map_err(|e| e.to_string())
             }
-            inv => Err(format!("{inv} METHOD NOT ALLOWED")),
-        }
+            inv => return Err(format!("{inv} METHOD NOT ALLOWED")),
+        }?;
+        Ok((
+            response.status(),
+            response.text().await.map_err(|e| e.to_string())?,
+        ))
     }
 }
