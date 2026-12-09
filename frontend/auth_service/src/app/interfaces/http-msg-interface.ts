@@ -2,6 +2,12 @@ export interface RequestResponse<B = any> {
   status: number;
   body: B;
 }
+export type AuthLoginResponse = LoggedIn | Error | EventMessage;
+
+export interface LoggedIn {
+  type: 'logged_in';
+  message: string;
+}
 
 export type AuthRegistrationResponse = Registered | Error | EventMessage;
 
@@ -16,8 +22,6 @@ export interface Error {
 export type EventSeverity = 'success' | 'info' | 'warning' | 'error';
 export interface EventMessage {
   type: 'event_message';
-  message: {
-    severity: EventSeverity;
-    detail: string;
-  };
+  severity: EventSeverity;
+  message: string;
 }

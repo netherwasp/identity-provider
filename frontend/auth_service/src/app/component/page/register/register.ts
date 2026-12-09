@@ -66,7 +66,6 @@ export const fullNameValidator: ValidatorFn = (group: AbstractControl): Validati
   providers: [MessageService],
 })
 export class Register {
-  private messageService = inject(MessageService);
   registerForm: FormGroup;
   countries: Country[] = COUNTRIES;
   strong_regex = PASSWORD_STRONG_REGEX;
@@ -97,18 +96,20 @@ export class Register {
       const res = this.api_state.last();
       if (!res) return;
 
+      if (res.status >= 400 || res.status <= 429) {
+        this.message_service.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: res.body.message,
+        });
+        return;
+      }
+
       switch (res.body.type) {
         case 'registered':
           break;
-        case 'error':
-          this.message_service.add({
-            severity: 'error',
-            summary: 'Error',
-            detail: res.body.message,
-          });
-          break;
         case 'event_message':
-          this.messageService.add(toToast(res.body.message));
+          this.message_service.add(toToast(res.body.message, res.body.severity));
           break;
         default:
           break;
@@ -140,7 +141,6 @@ export class Register {
       contact: `${country_code.dial_code}${national}`, // standard OIDC claim name
     };
 
-    // console.log('Registration payload', JSON.stringify(payload));
-    let response: RequestResponse = await registration_request(JSON.stringify(payload));
+    this.api_state.call(await registration_request(JSON.stringify(payload)));
   }
 }

@@ -1,4 +1,4 @@
-import { EventSeverity, EventMessage } from "../interfaces/http-msg-interface";
+import { EventSeverity, EventMessage } from '../interfaces/http-msg-interface';
 
 const TOAST_MAP: Record<EventSeverity, { severity: string; summary: string }> = {
   success: { severity: 'success', summary: 'Success' },
@@ -7,7 +7,7 @@ const TOAST_MAP: Record<EventSeverity, { severity: string; summary: string }> = 
   error: { severity: 'error', summary: 'Error' },
 };
 
-export function toToast(m: EventMessage['message']) {
-  const t = TOAST_MAP[m.severity] ?? TOAST_MAP.info;
-  return { ...t, detail: m.detail };
+export function toToast(m: EventMessage['message'], s: EventMessage['severity']) {
+  const t = TOAST_MAP[s] ?? TOAST_MAP.info;
+  return { ...t, detail: m };
 }
