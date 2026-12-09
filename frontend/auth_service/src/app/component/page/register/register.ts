@@ -96,7 +96,7 @@ export class Register {
       const res = this.api_state.last();
       if (!res) return;
 
-      if (res.status >= 400 || res.status <= 429) {
+      if (res.status >= 400) {
         this.message_service.add({
           severity: 'error',
           summary: 'Error',
@@ -107,6 +107,7 @@ export class Register {
 
       switch (res.body.type) {
         case 'registered':
+          this.message_service.add(toToast(res.body.message, 'success'));
           break;
         case 'event_message':
           this.message_service.add(toToast(res.body.message, res.body.severity));
@@ -141,6 +142,6 @@ export class Register {
       contact: `${country_code.dial_code}${national}`, // standard OIDC claim name
     };
 
-    this.api_state.call(await registration_request(JSON.stringify(payload)));
+    this.api_state.call(registration_request(JSON.stringify(payload)));
   }
 }

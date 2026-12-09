@@ -56,7 +56,7 @@ export class Login {
       const res = this.api_state.last();
       if (!res) return;
 
-      if (res.status >= 400 || res.status <= 429) {
+      if (res.status >= 400) {
         this.message_service.add({
           severity: 'error',
           summary: 'Error',
@@ -67,9 +67,12 @@ export class Login {
 
       switch (res.body.type) {
         case 'logged_in':
+          this.message_service.add(toToast(res.body.message, 'success'));
           break;
         case 'event_message':
           this.message_service.add(toToast(res.body.message, res.body.severity));
+          break;
+        default:
           break;
       }
     });
@@ -84,9 +87,7 @@ export class Login {
     if (this.loginForm.valid) {
       const { username, password } = this.loginForm.getRawValue();
       console.log('User Logging In', username);
-      this.api_state.call(
-        await login_request(JSON.stringify({ username: username.trim(), password })),
-      );
+      this.api_state.call(login_request(JSON.stringify({ username: username.trim(), password })));
     }
   }
 

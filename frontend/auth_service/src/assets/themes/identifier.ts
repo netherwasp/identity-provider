@@ -415,6 +415,7 @@ const Identifier = definePreset(Material, {
         height: auto;
         font-size: ${CONTROL_FONT};
         padding: 8px 12px;
+        padding-inline-start: 2.5rem;
       }
     `,
     } as any,
