@@ -4,10 +4,7 @@ use serde_json::json;
 
 use tower_sessions::Session;
 
-use crate::{
-    structs::{AuthRegistration, RegisteredAuthUser, ServerState},
-    utilities::Salter,
-};
+use crate::structs::{AuthRegistration, RegisteredAuthUser, RegisteredUserProfile, ServerState};
 
 pub async fn registration_handler(
     State(state): State<ServerState>,
@@ -17,46 +14,79 @@ pub async fn registration_handler(
     tracing::info!("State: {state:?}");
     tracing::info!("Session: {session:?}");
     let pool = state.database.pool.clone();
-    let user = match sqlx::query_as::<_, RegisteredAuthUser>(
-        "SELECT user_id::text AS user_id, username, pass_hash FROM auth_users WHERE username = $1",
+    let conflicted_user = sqlx::query_as::<_, RegisteredAuthUser>(
+        "SELECT user_id, username, pass_hash FROM auth_users WHERE username = $1",
     )
     .bind(&request.username)
     .fetch_optional(&pool)
+    .await;
+
+    if let Ok(Some(_)) = conflicted_user {
+        return (
+            StatusCode::CONFLICT,
+            Json(json!({"type":"error","message": "Username Already Taken"})),
+        );
+    } else if let Err(e) = conflicted_user {
+        tracing::error!("Database Error {e:?}");
+        return (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({"type":"error","message": format!("Database Error {e:?}")})),
+        );
+    }
+
+    let salter = state.salter;
+    let pass_hash = match salter.hash(request.password) {
+        Ok(h) => h,
+        Err(e) => {
+            tracing::error!("hash failed: {e}");
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({"type":"error","message":"Registration failed"})),
+            );
+        }
+    };
+
+    let registered_auth_user = match sqlx::query_as::<_, RegisteredAuthUser>(
+        "INSERT INTO auth_users (username, pass_hash) VALUES ($1, $2) RETURNING *",
+    )
+    .bind(&request.username)
+    .bind(&pass_hash)
+    .fetch_one(&pool)
     .await
     {
         Ok(user) => user,
         Err(e) => {
+            tracing::error!("Database Error {e:?}");
             return (
                 StatusCode::INTERNAL_SERVER_ERROR,
-                Json(json!({"message": format!("Database Error {e:?}")})),
+                Json(json!({"type":"error","message": format!("Database Error {e:?}")})),
             );
         }
     };
 
-    if user.is_some() {
-        return (
-            StatusCode::CONFLICT,
-            Json(json!({"message": "Username Already Taken"})),
-        );
-    }
+    let registered_user_profile = match sqlx::query_as::<_, RegisteredUserProfile>(
+        "INSERT INTO user_profile (user_id, email, given_name, family_name, contact) VALUES ($1::uuid, $2, $3, $4, $5) RETURNING *")
+        .bind(registered_auth_user.user_id)
+        .bind(request.email)
+        .bind(request.given_name)
+        .bind(request.family_name)
+        .bind(request.contact)
+        .fetch_one(&pool)
+        .await{
+            Ok(user_profile) => user_profile,
+            Err(e) => {
+            tracing::error!("Database Error {e:?}");
+                return (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(json!({"type":"error","message": format!("Database Error {e:?}")})),
+                );
+            }
+        };
 
-    let salter = Salter::new().unwrap();
-    let pass_hash = salter.hash(request.password).unwrap_or_default();
-
-    match sqlx::query("INSERT INTO auth_users (username, pass_hash) VALUES ($1, $2)")
-        .bind(&request.username)
-        .bind(&pass_hash)
-        .execute(&pool)
-        .await
-    {
-        Ok(_) => {
-            return (StatusCode::CREATED, Json(json!({"message": "Registered"})));
-        }
-        Err(e) => {
-            return (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                Json(json!({"message": format!("Database Error {e:?}")})),
-            );
-        }
-    };
+    tracing::info!("User registered {}", registered_auth_user.username);
+    tracing::info!("User registered {}", registered_user_profile.email);
+    return (
+        StatusCode::CREATED,
+        Json(json!({"type":"registered","message": "User Registered Successfully."})),
+    );
 }
