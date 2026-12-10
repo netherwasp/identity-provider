@@ -1,5 +1,11 @@
 use serde::{Deserialize, Serialize};
 
+pub struct PubKeySets {
+    pub alg: String,
+    pub kid: String,
+    pub bytes: Vec<u8>,
+}
+
 #[derive(Debug, Serialize, Deserialize)]
 pub struct JWKS {
     pub keys: Vec<JWK>,
@@ -10,6 +16,15 @@ pub struct JWKS {
 pub enum JWK {
     RSA(RSAJWK),
     EC(ECJWK),
+}
+
+impl JWK {
+    pub fn kid(&self) -> &str {
+        match self {
+            JWK::RSA(rsa) => &rsa.kid,
+            JWK::EC(ec) => &ec.kid,
+        }
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize)]
