@@ -42,7 +42,6 @@ pub async fn ensure_csrf() -> Result<String, String> {
 #[wasm_bindgen]
 pub async fn login_request(json_string: &str) -> Result<JsValue, JsValue> {
     let api = ApiClient::new(HOST_IDP);
-
     match serde_json::from_str::<AuthLogin>(json_string) {
         Ok(mut auth_json) => {
             let (status, body_string) = api
@@ -51,7 +50,7 @@ pub async fn login_request(json_string: &str) -> Result<JsValue, JsValue> {
                 .await?
                 .request(
                     "POST",
-                    "/auth/login",
+                    "/api/auth/login",
                     Some(
                         serde_json::to_string::<AuthLogin>(&auth_json.hash_password())
                             .map_err(|e| {
@@ -87,7 +86,7 @@ pub async fn registration_request(json_string: &str) -> Result<JsValue, JsValue>
                 .await?
                 .request(
                     "POST",
-                    "/auth/register",
+                    "/api/auth/register",
                     Some(
                         serde_json::to_string::<AuthRegister>(&auth_json.hash_password())
                             .map_err(|e| {
