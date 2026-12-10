@@ -1,14 +1,19 @@
+use std::sync::Arc;
+
 use axum_csrf::CsrfConfig;
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgPool};
+use uuid::Uuid;
 
-use crate::database::IdentityPool;
+use crate::{database::IdentityPool, utilities::{Salter, Signer, TokenSigners}};
 
 // Server State
 #[derive(Debug, Clone)]
 pub struct ServerState {
     pub csrf_config: CsrfConfig,
     pub database: IdentityPool,
+    pub signers: TokenSigners,
+    pub salter: Arc<Salter>
 }
 
 // REQUEST STRUCT
@@ -31,14 +36,14 @@ pub struct AuthRegistration {
 // POSTGRES SQL
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
 pub struct RegisteredAuthUser {
-    pub user_id: String,
+    pub user_id: Uuid,
     pub username: String,
     pub pass_hash: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
 pub struct RegisteredUserProfile {
-    pub user_id: String,
+    pub user_id: Uuid,
     pub email: String,
     pub email_verified: bool,
     pub given_name: String,

@@ -5,7 +5,13 @@ use axum::{
 };
 use axum_csrf::{CsrfConfig, CsrfLayer};
 use base64::{Engine as _, engine::general_purpose::STANDARD_NO_PAD};
-use idp_server::{key_manager::KeyWorker, utilities::Salter};
+use idp_server::{
+    database::IdentityDatabase,
+    key_manager::KeyWorker,
+    server::handlers::{csrf_handler, login_handler, registration_handler},
+    structs::ServerState,
+    utilities::{Salter, TokenSigners},
+};
 use sha3::{Digest, Sha3_256};
 use time::Duration;
 use tokio::net::TcpListener;
@@ -16,19 +22,7 @@ use tower_sessions::SessionManagerLayer;
 use tower_sessions_sqlx_store::PostgresStore;
 
 use dotenvy::dotenv;
-use std::env;
-
-mod database;
-
-mod server;
-use server::handlers::{csrf_handler, login_handler, registration_handler};
-
-mod structs;
-use structs::ServerState;
-
-mod key_manager;
-mod utilities;
-use crate::database::IdentityDatabase;
+use std::{env, sync::Arc};
 
 #[tokio::main]
 async fn main() {
@@ -64,6 +58,17 @@ async fn main() {
         idp_admin_url: Some(env::var("IDP_ADMIN_URL").expect("Missing IDP_ADMIN_URL")),
     };
 
+    let key_path = Box::leak(
+        env::var("KEY_PATH")
+            .expect("Missing KEY_PATH")
+            .into_boxed_str(),
+    );
+    let key_worker = KeyWorker::new(
+        key_path,
+        vec!["RS256", "ES256", "HS256", "RSA-OAEP-256", "A128KW"],
+    );
+    let _ = key_worker.generate();
+
     let state = ServerState {
         csrf_config: CsrfConfig::default()
             .with_http_only(true)
@@ -77,6 +82,9 @@ async fn main() {
             .idp_admin_connect()
             .await
             .unwrap(),
+        signers: TokenSigners::new(&key_worker, ["RS256", "ES256"])
+            .unwrap_or_else(|e| panic!("failed to build token signers: {e}")),
+        salter: Arc::new(Salter::new().unwrap()),
     };
 
     let session_store = PostgresStore::new(state.database.pool.clone());
@@ -92,8 +100,8 @@ async fn main() {
     tracing::info!("state {:?}", state);
     let app = Router::new()
         .nest_service("/auth", auth_service)
-        .route("/auth/register", post(registration_handler))
-        .route("/auth/login", post(login_handler))
+        .route("/api/auth/register", post(registration_handler))
+        .route("/api/auth/login", post(login_handler))
         .route("/csrf", get(csrf_handler))
         .with_state(state.clone())
         .layer(CsrfLayer::new(state.csrf_config.clone()))
@@ -106,20 +114,9 @@ async fn main() {
 
     let listener = TcpListener::bind(addr).await.unwrap();
 
-    let key_path = Box::leak(
-        env::var("KEY_PATH")
-            .expect("Missing KEY_PATH")
-            .into_boxed_str(),
-    );
-    let _ = KeyWorker::new(
-        key_path,
-        vec!["RS256", "ES256", "HS256", "RSA-OAEP-256", "A128KW"],
-    )
-    .generate();
-
     // testing password Salter
-    let salter = Salter::new().unwrap();
-    salter.test();
+    // let salter = Salter::new().unwrap();
+    // salter.test();
     axum::serve(listener, app).await.unwrap();
 }
 
