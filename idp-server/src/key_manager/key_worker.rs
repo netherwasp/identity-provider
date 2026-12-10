@@ -120,8 +120,8 @@ impl KeyWorker {
             }
         }
 
-        let _ = self.create_jwks();
-        let _ = self.generate_secret();
+        self.create_jwks()?;
+        self.generate_secret()?;
         Ok(())
     }
 
@@ -156,16 +156,71 @@ impl KeyWorker {
 
         let keys = public_key_sets
             .iter()
-            .map(build_jwks)
-            .flatten()
-            .collect::<Vec<JWK>>();
+            .map(|key_set| match key_set.alg.as_str() {
+                "RS256" => {
+                    let pkey = Rsa::public_key_from_pem(&key_set.bytes)?;
+                    Ok(JWK::RSA(RSAJWK {
+                        kty: "RSA".to_string(),
+                        r#use: "sig".to_string(),
+                        kid: key_set.kid.clone(),
+                        alg: key_set.alg.clone(),
+                        n: BASE64_URL_SAFE_NO_PAD.encode(pkey.n().to_vec()),
+                        e: BASE64_URL_SAFE_NO_PAD.encode(pkey.e().to_vec()),
+                    }))
+                }
+                "RSA-OAEP-256" => {
+                    let pkey = Rsa::public_key_from_pem(&key_set.bytes)?;
+                    Ok(JWK::RSA(RSAJWK {
+                        kty: "RSA".to_string(),
+                        r#use: "enc".to_string(),
+                        kid: key_set.kid.clone(),
+                        alg: key_set.alg.clone(),
+                        n: BASE64_URL_SAFE_NO_PAD.encode(pkey.n().to_vec()),
+                        e: BASE64_URL_SAFE_NO_PAD.encode(pkey.e().to_vec()),
+                    }))
+                }
+                "ES256" => {
+                    let pkey = EcKey::public_key_from_pem(&key_set.bytes)?;
+                    let mut ctx = BigNumContext::new()?;
+                    let mut x = BigNum::new()?;
+                    let mut y = BigNum::new()?;
+                    pkey.public_key()
+                        .affine_coordinates(pkey.group(), &mut x, &mut y, &mut ctx)?;
+                    Ok(JWK::EC(ECJWK {
+                        kty: "EC".to_string(),
+                        r#use: "sig".to_string(),
+                        kid: key_set.kid.clone(),
+                        alg: key_set.alg.clone(),
+                        crv: "P-256".to_string(),
+                        x: BASE64_URL_SAFE_NO_PAD.encode(x.to_vec()),
+                        y: BASE64_URL_SAFE_NO_PAD.encode(y.to_vec()),
+                    }))
+                }
+                _ => {
+                    tracing::warn!("unsupported key algorithm: {}", key_set.alg);
+                    return Err(format!("unsupported key algorithm: {}", key_set.alg).into());
+                }
+            })
+            .collect::<Result<Vec<JWK>, Box<dyn error::Error>>>()?;
 
         let file = fs::File::create(format!("{}/jwks.json", self.base_dir))?;
         let writer = BufWriter::new(file);
 
-        let _ = serde_json::to_writer_pretty(writer, &JWKS { keys });
+        serde_json::to_writer_pretty(writer, &JWKS { keys })?;
 
         Ok(())
+    }
+
+    pub fn load_keys(
+        &self,
+        alg: &str,
+    ) -> Result<(String, Vec<u8>, Vec<u8>), Box<dyn error::Error>> {
+        let kid = self
+            .find_kid(alg)
+            .ok_or(format!("No algorithm found {alg}"))?;
+        let priv_pem = fs::read(format!("{}/private/{}_{}.pem", self.base_dir, alg, kid))?;
+        let pub_pem = fs::read(format!("{}/public/{}_{}.pem", self.base_dir, alg, kid))?;
+        Ok((kid, priv_pem, pub_pem))
     }
 
     fn generate_secret(&self) -> Result<(), Box<dyn error::Error>> {
@@ -214,54 +269,4 @@ fn is_jwks_up_to_date(jwks_path: &Path, expected_kids: &HashSet<String>) -> bool
 
     // True only if the exact same set of keys exists in both places
     !expected_kids.is_empty() && jwks_kids == *expected_kids
-}
-
-fn build_jwks(key_set: &PubKeySets) -> Result<JWK, Box<dyn std::error::Error>> {
-    let alg = key_set.alg.as_str();
-    let kid = key_set.kid.clone();
-    match alg {
-        "RS256" => {
-            let pkey = Rsa::public_key_from_pem(&key_set.bytes)?;
-            Ok(JWK::RSA(RSAJWK {
-                kty: "RSA".to_string(),
-                r#use: "sig".to_string(),
-                kid: kid,
-                alg: alg.to_string(),
-                n: BASE64_URL_SAFE_NO_PAD.encode(pkey.n().to_vec()),
-                e: BASE64_URL_SAFE_NO_PAD.encode(pkey.e().to_vec()),
-            }))
-        }
-        "RSA-OAEP-256" => {
-            let pkey = Rsa::public_key_from_pem(&key_set.bytes)?;
-            Ok(JWK::RSA(RSAJWK {
-                kty: "RSA".to_string(),
-                r#use: "enc".to_string(),
-                kid: kid,
-                alg: alg.to_string(),
-                n: BASE64_URL_SAFE_NO_PAD.encode(pkey.n().to_vec()),
-                e: BASE64_URL_SAFE_NO_PAD.encode(pkey.e().to_vec()),
-            }))
-        }
-        "ES256" => {
-            let pkey = EcKey::public_key_from_pem(&key_set.bytes)?;
-            let mut ctx = BigNumContext::new()?;
-            let mut x = BigNum::new()?;
-            let mut y = BigNum::new()?;
-            pkey.public_key()
-                .affine_coordinates(pkey.group(), &mut x, &mut y, &mut ctx)?;
-            Ok(JWK::EC(ECJWK {
-                kty: "EC".to_string(),
-                r#use: "sig".to_string(),
-                kid: kid,
-                alg: alg.to_string(),
-                crv: "P-256".to_string(),
-                x: BASE64_URL_SAFE_NO_PAD.encode(x.to_vec()),
-                y: BASE64_URL_SAFE_NO_PAD.encode(y.to_vec()),
-            }))
-        }
-        _ => {
-            tracing::warn!("unsupported key algorithm: {}", alg);
-            return Err(format!("unsupported key algorithm: {}", alg).into());
-        }
-    }
 }
