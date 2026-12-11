@@ -1,6 +1,6 @@
 use axum::{
     Router,
-    http::{Method, header},
+    http::{HeaderName, HeaderValue, Method, header},
     routing::{get, post},
 };
 use axum_csrf::{CsrfConfig, CsrfLayer};
@@ -16,7 +16,7 @@ use sha3::{Digest, Sha3_256};
 use time::Duration;
 use tokio::net::TcpListener;
 use tower::ServiceBuilder;
-use tower_http::cors::{Any, CorsLayer};
+use tower_http::cors::{AllowOrigin, Any, CorsLayer};
 use tower_http::services::{ServeDir, ServeFile};
 use tower_sessions::SessionManagerLayer;
 use tower_sessions_sqlx_store::PostgresStore;
@@ -28,19 +28,14 @@ use std::{env, sync::Arc};
 async fn main() {
     tracing_subscriber::fmt::init();
 
-    // let cors = CorsLayer::new()
-    // .allow_origin("http://localhost:4200".parse::<HeaderValue>().unwrap())
-    // .allow_methods([Method::GET, Method::POST, Method::OPTIONS])
-    // .allow_headers([
-    //     header::CONTENT_TYPE,
-    //     header::AUTHORIZATION,
-    //     header::ACCEPT,
-    //     header::COOKIE,
-    //     header::SET_COOKIE,
-    // ]);
-
+    let csrf_header = HeaderName::from_static("x-csrf-token");
+    let origins = [
+        "http://127.0.0.1:3000".parse::<HeaderValue>().unwrap(),
+        "http://localhost:4200".parse::<HeaderValue>().unwrap(),
+        "http://127.0.0.1:4200".parse::<HeaderValue>().unwrap(),
+    ];
     let cors = CorsLayer::new()
-        .allow_origin(Any)
+        .allow_origin(AllowOrigin::list(origins))
         .allow_methods([Method::GET, Method::POST, Method::OPTIONS])
         .allow_headers([
             header::CONTENT_TYPE,
@@ -48,8 +43,21 @@ async fn main() {
             header::ACCEPT,
             header::COOKIE,
             header::SET_COOKIE,
-        ]);
-    // .allow_credentials(true);
+            csrf_header.clone(),
+        ])
+        .expose_headers([csrf_header])
+        .allow_credentials(true);
+
+    // let cors = CorsLayer::new()
+    //     .allow_origin(Any)
+    //     .allow_methods([Method::GET, Method::POST, Method::OPTIONS])
+    //     .allow_headers([
+    //         header::CONTENT_TYPE,
+    //         header::AUTHORIZATION,
+    //         header::ACCEPT,
+    //         header::COOKIE,
+    //         header::SET_COOKIE,
+    //     ]);
 
     dotenv().expect(".env file not found");
 

@@ -24,6 +24,9 @@ server-dev:
 
 run: clean wasm login server
 
+watch: clean wasm login
+	cd ../idp-server && cargo watch -i src/priv -x run
+
 debug: wasm login server-debug
 
 dev: wasm login server-dev
