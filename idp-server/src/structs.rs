@@ -2,10 +2,22 @@ use std::sync::Arc;
 
 use axum_csrf::CsrfConfig;
 use serde::{Deserialize, Serialize};
-use sqlx::{FromRow, PgPool};
+use sqlx::FromRow;
 use uuid::Uuid;
 
-use crate::{database::IdentityPool, utilities::{Salter, Signer, TokenSigners}};
+use crate::{
+    database::{IdentityDatabase, IdentityPool},
+    key_manager::KeyWorker,
+    utilities::{Salter, TokenSigners},
+};
+// Server Environment
+#[derive(Debug, Clone)]
+pub struct ServerEnvironment {
+    pub db: IdentityDatabase,
+    pub key_worker: KeyWorker,
+    pub discovery_path: &'static str,
+    pub jwks_path: &'static str,
+}
 
 // Server State
 #[derive(Debug, Clone)]
@@ -13,7 +25,7 @@ pub struct ServerState {
     pub csrf_config: CsrfConfig,
     pub database: IdentityPool,
     pub signers: TokenSigners,
-    pub salter: Arc<Salter>
+    pub salter: Arc<Salter>,
 }
 
 // REQUEST STRUCT
