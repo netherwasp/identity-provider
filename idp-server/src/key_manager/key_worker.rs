@@ -238,14 +238,16 @@ impl KeyWorker {
     }
 
     fn find_kid(&self, alg: &str) -> Option<String> {
-        fs::read_dir(format!("{}/public", self.base_dir))
-            .ok()?
-            .flatten()
-            .find_map(|e| {
-                let p = e.path();
-                let (a, kid) = p.file_stem()?.to_str()?.split_once('_')?;
-                (a == alg).then(|| kid.to_owned())
-            })
+        ["public", "private"].iter().find_map(|dir| {
+            fs::read_dir(format!("{}/{}", self.base_dir, dir))
+                .ok()?
+                .flatten()
+                .find_map(|e| {
+                    let p = e.path();
+                    let (a, kid) = p.file_stem()?.to_str()?.split_once('_')?;
+                    (a == alg).then(|| kid.to_owned())
+                })
+        })
     }
 }
 
