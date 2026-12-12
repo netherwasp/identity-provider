@@ -18,7 +18,7 @@ use tower_sessions::SessionManagerLayer;
 use tower_sessions_sqlx_store::PostgresStore;
 
 use dotenvy::dotenv;
-use std::{env, sync::Arc};
+use std::{sync::Arc};
 
 #[tokio::main]
 async fn main() {
@@ -89,7 +89,7 @@ async fn main() {
             "/.well-known/openid-configuration",
             ServeFile::new(discovery_path),
         )
-        .route_service("/jwks.json", ServeFile::new(jwks_path))
+        .route_service("/.well-known/jwks.json", ServeFile::new(jwks_path))
         // endpoint handlers
         .route("/api/auth/register", post(registration_handler))
         .route("/api/auth/login", post(login_handler))
