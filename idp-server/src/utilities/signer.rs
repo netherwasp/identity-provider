@@ -2,7 +2,7 @@ use std::{
     collections::HashMap,
     error,
     sync::Arc,
-    time::{SystemTime, UNIX_EPOCH},
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 use josekit::{
@@ -67,17 +67,18 @@ impl Signer {
     }
 
     pub fn sign<T: Serialize>(&self, claims: T) -> Result<String, Box<dyn error::Error>> {
-        let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs();
-        let Value::Object(mut map) =
-            json!({ "iss": "cyclops_identifier", "iat": now,"nbf": now, "exp": now + 900})
-        else {
-            return Err("Header Claim not an object".into());
+        let now = SystemTime::now();
+        let limit = Duration::from_secs(900);
+        let Value::Object(map) = serde_json::to_value(claims)? else {
+            unreachable!()
         };
-        let Value::Object(caller) = serde_json::to_value(claims)? else {
-            return Err("claims must serialize to a JSON object".into());
-        };
-        map.extend(caller);
-        let payload = JwtPayload::from_map(map)?;
+        let mut payload = JwtPayload::from_map(map)?;
+        // claims header
+        payload.set_issuer("http://127.0.0.1:3000");
+        payload.set_issued_at(&now);
+        payload.set_not_before(&now);
+        payload.set_expires_at(&(now + limit));
+        
         Ok(encode_with_signer(
             &payload,
             &self.header,

@@ -30,12 +30,11 @@ pub async fn registration_handler(
         tracing::error!("Database Error {e:?}");
         return (
             StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({"type":"error","message": format!("Database Error {e:?}")})),
+            Json(json!({"type":"error","message": format!("Internal Error")})),
         );
     }
 
-    let salter = state.salter;
-    let pass_hash = match salter.hash(request.password) {
+    let pass_hash = match state.salter.hash(request.password) {
         Ok(h) => h,
         Err(e) => {
             tracing::error!("hash failed: {e}");
@@ -59,13 +58,13 @@ pub async fn registration_handler(
             tracing::error!("Database Error {e:?}");
             return (
                 StatusCode::INTERNAL_SERVER_ERROR,
-                Json(json!({"type":"error","message": format!("Database Error {e:?}")})),
+                Json(json!({"type":"error","message": format!("Internal Error")})),
             );
         }
     };
 
     let registered_user_profile = match sqlx::query_as::<_, RegisteredUserProfile>(
-        "INSERT INTO user_profile (user_id, email, given_name, family_name, contact) VALUES ($1::uuid, $2, $3, $4, $5) RETURNING *")
+        "INSERT INTO user_profile (user_id, email, given_name, family_name, contact) VALUES ($1, $2, $3, $4, $5) RETURNING email, email_verified, given_name, family_name, contact")
         .bind(registered_auth_user.user_id)
         .bind(request.email)
         .bind(request.given_name)
@@ -78,7 +77,7 @@ pub async fn registration_handler(
             tracing::error!("Database Error {e:?}");
                 return (
                     StatusCode::INTERNAL_SERVER_ERROR,
-                    Json(json!({"type":"error","message": format!("Database Error {e:?}")})),
+                    Json(json!({"type":"error","message": format!("Internal Error")})),
                 );
             }
         };

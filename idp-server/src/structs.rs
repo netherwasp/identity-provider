@@ -53,9 +53,18 @@ pub struct RegisteredAuthUser {
     pub pass_hash: String,
 }
 
+impl Default for RegisteredAuthUser {
+    fn default() -> Self {
+        Self {
+            user_id: Uuid::default(),
+            username: "".to_string(),
+            pass_hash: "".to_string(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
 pub struct RegisteredUserProfile {
-    pub user_id: Uuid,
     pub email: String,
     pub email_verified: bool,
     pub given_name: String,
