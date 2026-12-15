@@ -5,9 +5,7 @@ use axum::{
 };
 use axum_csrf::{CsrfConfig, CsrfLayer};
 use idp_server::{
-    server::handlers::{csrf_handler, login_handler, registration_handler},
-    structs::{ServerEnvironment, ServerState},
-    utilities::{Salter, TimedCache, TokenSigners, env_loader},
+    server::handlers::{authorize_handler, client_registration_handler, csrf_handler, login_handler, registration_handler}, structs::{ServerEnvironment, ServerState}, utilities::{Salter, TimedCache, TokenSigners, env_loader},
 };
 use time::Duration;
 use tokio::net::TcpListener;
@@ -70,6 +68,7 @@ async fn main() {
             .unwrap_or_else(|e| panic!("failed to build token signers: {e}")),
         salter: Arc::new(Salter::new().unwrap()),
         handler_cache: TimedCache::new(20),
+        auth_cache: TimedCache::new(15),
     };
 
     let session_store = PostgresStore::new(state.database.pool.clone());
@@ -92,6 +91,8 @@ async fn main() {
         )
         .route_service("/.well-known/jwks.json", ServeFile::new(jwks_path))
         // endpoint handlers
+        .route("/authorize",get(authorize_handler))
+        .route("/register", get(client_registration_handler))
         .route("/api/auth/register", post(registration_handler))
         .route("/api/auth/login", post(login_handler))
         .route("/csrf", get(csrf_handler))

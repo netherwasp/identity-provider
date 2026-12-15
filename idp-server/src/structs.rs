@@ -27,6 +27,7 @@ pub struct ServerState {
     pub signers: TokenSigners,
     pub salter: Arc<Salter>,
     pub handler_cache: TimedCache,
+    pub auth_cache: TimedCache,
 }
 
 // REQUEST STRUCT
