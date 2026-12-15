@@ -13,8 +13,8 @@ pub async fn csrf_handler(session: Session, token: CsrfToken) -> impl IntoRespon
     match token.authenticity_token() {
         Ok(csrf_value) => {
             response_header.insert("X-CSRF-Token", csrf_value.parse().unwrap());
-            Ok((response_header, StatusCode::NO_CONTENT))
+            Ok((response_header, StatusCode::NO_CONTENT).into_response())
         }
-        Err(e) => Err((StatusCode::UNAUTHORIZED, format!("CSRF error: {:?}", e))),
+        Err(e) => Err((StatusCode::UNAUTHORIZED, format!("CSRF error: {:?}", e)).into_response()),
     }
 }

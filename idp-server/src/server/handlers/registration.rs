@@ -25,13 +25,13 @@ pub async fn registration_handler(
         return (
             StatusCode::CONFLICT,
             Json(json!({"type":"error","message": "Username Already Taken"})),
-        );
+        ).into_response();
     } else if let Err(e) = conflicted_user {
         tracing::error!("Database Error {e:?}");
         return (
             StatusCode::INTERNAL_SERVER_ERROR,
             Json(json!({"type":"error","message": format!("Internal Error")})),
-        );
+        ).into_response();
     }
 
     let pass_hash = match state.salter.hash(request.password) {
@@ -41,7 +41,7 @@ pub async fn registration_handler(
             return (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 Json(json!({"type":"error","message":"Registration failed"})),
-            );
+            ).into_response();
         }
     };
 
@@ -59,7 +59,7 @@ pub async fn registration_handler(
             return (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 Json(json!({"type":"error","message": format!("Internal Error")})),
-            );
+            ).into_response();
         }
     };
 
@@ -78,7 +78,7 @@ pub async fn registration_handler(
                 return (
                     StatusCode::INTERNAL_SERVER_ERROR,
                     Json(json!({"type":"error","message": format!("Internal Error")})),
-                );
+                ).into_response();
             }
         };
 
@@ -87,5 +87,5 @@ pub async fn registration_handler(
     return (
         StatusCode::CREATED,
         Json(json!({"type":"registered","message": "User Registered Successfully."})),
-    );
+    ).into_response();
 }

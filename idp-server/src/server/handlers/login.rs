@@ -39,14 +39,14 @@ pub async fn login_handler(
             return (
                 StatusCode::UNAUTHORIZED,
                 Json(json!({"type":"error","message":"Invalid username or password"})),
-            );
+            ).into_response();
         }
         Err(e) => {
             tracing::error!("Database Error {e:?}");
             return (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 Json(json!({"type":"error","message": format!("Internal Error")})),
-            );
+            ).into_response();
         }
     };
 
@@ -72,7 +72,7 @@ pub async fn login_handler(
                 Err(_) =>
                 return ( StatusCode::INTERNAL_SERVER_ERROR, 
                     Json(json!({"type":"error","message": format!("Internal Error")})),
-                )
+                ).into_response()
             };
             jwt
         },
@@ -81,9 +81,9 @@ pub async fn login_handler(
             return (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 Json(json!({"type":"error","message": format!("Internal Error")})),
-            );
+            ).into_response();
         }
     };
 
-    (StatusCode::OK, Json(json!({ "id_token": id_token })))
+    (StatusCode::OK, Json(json!({ "id_token": id_token }))).into_response()
 }
