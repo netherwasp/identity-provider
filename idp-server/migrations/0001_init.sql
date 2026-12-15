@@ -11,6 +11,15 @@ END;
 $$ LANGUAGE plpgsql;
 -- =====================================================
 
+-- CLIENTS =============================================
+CREATE TABLE clients (
+    client_id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    client_name            TEXT NOT NULL UNIQUE,
+    client_secret          TEXT NOT NULL
+);
+-- =====================================================
+
+
 -- AUTH USERS ==========================================
 CREATE TABLE auth_users (
     user_id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),

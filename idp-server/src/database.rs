@@ -1,8 +1,26 @@
+use std::path::PathBuf;
+
+use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::{AssertSqlSafe, PgPool, migrate::Migrator, postgres::PgPoolOptions};
 use url::Url;
 
-use crate::utilities::DatabaseConfig;
+// CONFIG LOADER
+#[derive(Debug, Clone, Deserialize)]
+pub struct DatabaseConfig {
+    pub host: String,
+    pub port: u16,
+    pub database: String,
+    pub migrations_dir: PathBuf,
+}
+
+impl DatabaseConfig {
+    pub fn load(path: &str) -> Result<Self, String> {
+        let raw = std::fs::read_to_string(path)
+            .map_err(|e| format!("Config read error ({path}): {e}"))?;
+        serde_json::from_str(&raw).map_err(|e| format!("Config parse error: {e}"))
+    }
+}
 
 #[derive(Debug, Clone)]
 pub struct IdentityDatabase {
@@ -77,11 +95,11 @@ impl IdentityDatabase {
         let migrator = Migrator::new(std::path::Path::new(config.migrations_dir.as_path()))
             .await
             .map_err(|e| format!("Failed to load config: {e:?}"))?;
-        let _ = migrator
-            .run(&pool)
-            .await
-            .map_err(|e| format!("Migration Error: {e:?}"));
-
+        if let Err(e) = migrator.run(&pool).await {
+            tracing::error!("Migration Error: {e:?}");
+            return Err(format!("Migration Error: {e:?}"));
+        }
+        tracing::info!("Database Created Successfully!");
         Ok(IdentityPool { pool: pool })
     }
 }
