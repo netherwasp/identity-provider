@@ -1,4 +1,4 @@
 .env
 auth-server/
 Cargo.lock
-.txt
+test.txt
