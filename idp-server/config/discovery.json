@@ -1,6 +1,6 @@
 {
     "issuer": "http://127.0.0.1:3000",
-    "authorization_endpoint": "http://127.0.0.1:3000/auth/",
+    "authorization_endpoint": "http://127.0.0.1:3000/authorize",
     "token_endpoint": "http://127.0.0.1:3000/token",
     "token_endpoint_auth_methods_supported": [
         "client_secret_basic"

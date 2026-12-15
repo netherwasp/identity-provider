@@ -1,4 +1,4 @@
-.PHONY: wasm login register server run debug dev compile clean
+.PHONY: wasm auth register server run debug dev compile clean
 
 clean:
 	cd ../idp-server && rm -rf src/priv
@@ -7,7 +7,7 @@ wasm:
 	cd ../api_wasm && wasm-pack build --target web --out-dir ../frontend/auth_service/src/assets/wasm_package
 # 	cd ../api_wasm && wasm-pack build --target web --out-dir ../frontend/register_service/src/assets/wasm_package
 
-login:
+auth:
 	cd ../frontend/auth_service && ng build --configuration production --base-href /auth/ --deploy-url /auth/ --output-path ../../idp-server/src/priv/auth_service
 
 register:
@@ -22,16 +22,16 @@ server-debug:
 server-dev:
 	cd ../idp-server && RUST_LOG=debug cargo watch -x run
 
-run: clean wasm login server
+run: clean wasm auth server
 
-watch: clean wasm login
+watch: clean wasm auth
 	cd ../idp-server && cargo watch -i src/priv -x run
 
-debug: wasm login server-debug
+debug: wasm auth server-debug
 
-dev: wasm login server-dev
+dev: wasm auth server-dev
 	
-compile: wasm login 
+compile: wasm auth 
 
 # DATABASE CREATION
 DB_NAME=idp_db
