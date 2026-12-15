@@ -7,7 +7,7 @@ use axum_csrf::{CsrfConfig, CsrfLayer};
 use idp_server::{
     server::handlers::{csrf_handler, login_handler, registration_handler},
     structs::{ServerEnvironment, ServerState},
-    utilities::{Salter, TokenSigners, env_loader},
+    utilities::{Salter, TimedCache, TokenSigners, env_loader},
 };
 use time::Duration;
 use tokio::net::TcpListener;
@@ -18,7 +18,7 @@ use tower_sessions::SessionManagerLayer;
 use tower_sessions_sqlx_store::PostgresStore;
 
 use dotenvy::dotenv;
-use std::{sync::Arc};
+use std::sync::Arc;
 
 #[tokio::main]
 async fn main() {
@@ -69,6 +69,7 @@ async fn main() {
         signers: TokenSigners::new(&key_worker, ["RS256", "ES256"])
             .unwrap_or_else(|e| panic!("failed to build token signers: {e}")),
         salter: Arc::new(Salter::new().unwrap()),
+        handler_cache: TimedCache::new(20),
     };
 
     let session_store = PostgresStore::new(state.database.pool.clone());

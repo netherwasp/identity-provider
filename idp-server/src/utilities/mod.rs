@@ -9,3 +9,6 @@ pub use salter::*;
 
 pub mod signer;
 pub use signer::*;
+
+pub mod timed_cache;
+pub use timed_cache::*;

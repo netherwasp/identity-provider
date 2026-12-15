@@ -8,7 +8,7 @@ use uuid::Uuid;
 use crate::{
     database::{IdentityDatabase, IdentityPool},
     key_manager::KeyWorker,
-    utilities::{Salter, TokenSigners},
+    utilities::{Salter, TimedCache, TokenSigners},
 };
 // Server Environment
 #[derive(Debug, Clone)]
@@ -26,9 +26,22 @@ pub struct ServerState {
     pub database: IdentityPool,
     pub signers: TokenSigners,
     pub salter: Arc<Salter>,
+    pub handler_cache: TimedCache,
 }
 
 // REQUEST STRUCT
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AuthorizeQuery {
+    pub response_type: String,
+    pub client_id: String,
+    pub redirect_uri: String,
+    pub scope: String,
+    pub code_challenge: String,
+    pub code_challenge_method: String,
+    pub state: Option<String>,
+    pub nonce: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AuthLogin {
     pub username: String,
