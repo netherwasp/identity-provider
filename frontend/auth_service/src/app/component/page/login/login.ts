@@ -68,6 +68,7 @@ export class Login {
       switch (res.body.type) {
         case 'logged_in':
           this.message_service.add(toToast(res.body.message, 'success'));
+          // request back to /authorize
           break;
         case 'event_message':
           this.message_service.add(toToast(res.body.message, res.body.severity));
