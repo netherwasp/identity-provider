@@ -33,8 +33,7 @@ impl TimedCache {
         val: Value,
         duration_mins: u64,
     ) -> Result<String, Box<dyn error::Error>> {
-        let exp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap()
-            + Duration::from_secs(duration_mins * 60);
+        let exp = Duration::from_secs(duration_mins * 60);
         self.cache
             .lock()
             .unwrap()
