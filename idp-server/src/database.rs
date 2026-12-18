@@ -1,5 +1,11 @@
-use std::path::PathBuf;
+use std::{error, path::PathBuf};
 
+use axum::{
+    Json,
+    body::Body,
+    http::{Response, StatusCode},
+    response::IntoResponse,
+};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::{AssertSqlSafe, PgPool, migrate::Migrator, postgres::PgPoolOptions};
@@ -111,8 +117,35 @@ pub struct IdentityPool {
 }
 
 impl IdentityPool {
-    pub async fn create_user(&self) -> Result<Value, String> {
-        let transaction = self.pool.begin().await.map_err(|e| format!("{e}"))?;
-        Ok(json!({}))
+    pub async fn transact(&self) -> Result<sqlx::Transaction<'_, sqlx::Postgres>, Response<Body>> {
+        match self.pool.begin().await {
+            Ok(tx) => Ok(tx),
+            Err(e) => {
+                tracing::error!("Database Error {e:?}");
+                Err((
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(json!({"type":"error","message":"Internal Error"})),
+                )
+                    .into_response())
+            }
+        }
     }
+    pub async fn commit(
+        &self,
+        tx: sqlx::Transaction<'_, sqlx::Postgres>,
+    ) -> Result<(), Response<Body>> {
+        tx.commit().await.map_err(|e| {
+            tracing::error!("Database Error {e:?}");
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({"type":"error","message":"Internal Error"})),
+            )
+                .into_response()
+        })
+    }
+
+    // pub async fn create_user(&self) -> Result<Value, String> {
+    //     let transaction = self.pool.begin().await.map_err(|e| format!("{e}"))?;
+    //     Ok(json!({}))
+    // }
 }
