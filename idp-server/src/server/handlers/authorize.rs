@@ -20,13 +20,21 @@ pub async fn authorize_handler(
     Query(query): Query<AuthorizeQuery>,
 ) -> impl IntoResponse {
     tracing::info!("Session: {session:?}");
+    let mut tx = match state.database.transact().await {
+        Ok(tx) => tx,
+        Err(e) => {
+            return e;
+        }
+    };
     let request_key = generate_ref();
     // verify client_id
-    if sqlx::query_scalar::<_, String>("SELECT client_id::text FROM clients WHERE client_id = $1::uuid")
-        .bind(query.client_id.clone())
-        .fetch_one(&state.database.pool)
-        .await
-        .is_err()
+    if sqlx::query_scalar::<_, String>(
+        "SELECT client_id::text FROM clients WHERE client_id = $1::uuid",
+    )
+    .bind(query.client_id.clone())
+    .fetch_one(&mut *tx)
+    .await
+    .is_err()
     {
         return (
             StatusCode::UNAUTHORIZED,
@@ -43,6 +51,9 @@ pub async fn authorize_handler(
             5,
         )
         .ok();
-
+    
+    if let Err(e) = state.database.commit(tx).await {
+        return e;
+    }
     return Redirect::to(&format!("/auth/?req={request_key}")).into_response();
 }

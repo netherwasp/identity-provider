@@ -13,25 +13,33 @@ pub async fn registration_handler(
 ) -> impl IntoResponse {
     tracing::info!("State: {state:?}");
     tracing::info!("Session: {session:?}");
-    let pool = state.database.pool.clone();
+    let mut tx = match state.database.transact().await {
+        Ok(tx) => tx,
+        Err(e) => {
+            return e;
+        }
+    };
+
     let conflicted_user = sqlx::query_as::<_, RegisteredAuthUser>(
         "SELECT user_id, username, pass_hash FROM auth_users WHERE username = $1",
     )
     .bind(&request.username)
-    .fetch_optional(&pool)
+    .fetch_optional(&mut *tx)
     .await;
 
     if let Ok(Some(_)) = conflicted_user {
         return (
             StatusCode::CONFLICT,
             Json(json!({"type":"error","message": "Username Already Taken"})),
-        ).into_response();
+        )
+            .into_response();
     } else if let Err(e) = conflicted_user {
         tracing::error!("Database Error {e:?}");
         return (
             StatusCode::INTERNAL_SERVER_ERROR,
             Json(json!({"type":"error","message": format!("Internal Error")})),
-        ).into_response();
+        )
+            .into_response();
     }
 
     let pass_hash = match state.salter.hash(request.password) {
@@ -41,7 +49,8 @@ pub async fn registration_handler(
             return (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 Json(json!({"type":"error","message":"Registration failed"})),
-            ).into_response();
+            )
+                .into_response();
         }
     };
 
@@ -50,7 +59,7 @@ pub async fn registration_handler(
     )
     .bind(&request.username)
     .bind(&pass_hash)
-    .fetch_one(&pool)
+    .fetch_one(&mut *tx)
     .await
     {
         Ok(user) => user,
@@ -59,7 +68,8 @@ pub async fn registration_handler(
             return (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 Json(json!({"type":"error","message": format!("Internal Error")})),
-            ).into_response();
+            )
+                .into_response();
         }
     };
 
@@ -70,9 +80,15 @@ pub async fn registration_handler(
         .bind(request.given_name)
         .bind(request.family_name)
         .bind(request.contact)
-        .fetch_one(&pool)
+        .fetch_one(&mut *tx)
         .await{
             Ok(user_profile) => user_profile,
+            Err(e) if e.as_database_error().is_some_and(|d| d.is_unique_violation()) => {
+                return (
+                    StatusCode::CONFLICT,
+                    Json(json!({"type":"error","message":"Email Already Registered"})),
+                ).into_response();
+            }
             Err(e) => {
             tracing::error!("Database Error {e:?}");
                 return (
@@ -84,8 +100,12 @@ pub async fn registration_handler(
 
     tracing::info!("User registered {}", registered_auth_user.username);
     tracing::info!("User registered {}", registered_user_profile.email);
+    if let Err(e) = state.database.commit(tx).await {
+        return e;
+    }
     return (
         StatusCode::CREATED,
         Json(json!({"type":"registered","message": "User Registered Successfully."})),
-    ).into_response();
+    )
+        .into_response();
 }

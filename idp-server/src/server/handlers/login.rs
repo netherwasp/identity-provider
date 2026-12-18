@@ -20,12 +20,18 @@ pub async fn login_handler(
 ) -> impl IntoResponse {
     tracing::info!("State: {state:?}");
     tracing::info!("Session: {session:?}");
-    let pool = state.database.pool.clone();
+    let mut tx = match state.database.transact().await {
+        Ok(tx) => tx,
+        Err(e) => {
+            return e;
+        }
+    };
+
     let found_user = sqlx::query_as::<_, RegisteredAuthUser>(
         "SELECT user_id, username, pass_hash FROM auth_users WHERE username = $1",
     )
     .bind(&request.username)
-    .fetch_optional(&pool)
+    .fetch_optional(&mut *tx)
     .await
     .unwrap()
     .unwrap_or_default();
@@ -44,7 +50,7 @@ pub async fn login_handler(
         Err(e) => {
             tracing::error!("Database Error {e:?}");
             return (
-                StatusCode::INTERNAL_SERVER_ERROR,
+                StatusCode::UNAUTHORIZED,
                 Json(json!({"type":"error","message": format!("Internal Error")})),
             ).into_response();
         }
@@ -54,7 +60,7 @@ pub async fn login_handler(
         "SELECT email, email_verified, given_name, family_name, contact FROM user_profile WHERE user_id = $1",
     )
     .bind(authenticated_user.user_id)
-    .fetch_one(&pool)
+    .fetch_one(&mut *tx)
     .await
     {
         Ok(user_profile) => {
@@ -85,5 +91,8 @@ pub async fn login_handler(
         }
     };
 
+    if let Err(e) = state.database.commit(tx).await {
+        return e;
+    }
     (StatusCode::OK, Json(json!({ "id_token": id_token }))).into_response()
 }
